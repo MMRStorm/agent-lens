@@ -36,6 +36,7 @@ import {
   type AntigravityRoot,
 } from './data-paths.js';
 import type { LiveStore } from './live-store.js';
+import { buildSessionAlerts, buildSwimlanes, buildToolStats } from './analytics.js';
 
 interface RawTranscriptLine {
   step_index?: number;
@@ -993,6 +994,7 @@ export class AntigravityParser {
     const limit = Math.min(Math.max(options?.limit ?? 20, 1), 60);
     const search = (options?.search ?? '').trim().toLowerCase();
     const onlyActive = Boolean(options?.onlyActive);
+    const settings = this.liveStore.getSettings();
 
     const allSummaries: SessionSummary[] = [];
     // Inspect up to 40 most recent sessions for fast response
@@ -1005,6 +1007,21 @@ export class AntigravityParser {
       const tasks = located ? readBackgroundTasks(located.convDir) : [];
       const counts = this.countTree(tree.node);
       const totalTokensObj = addTokens(tree.parsed.tokens, counts.subagentTokens);
+      const totalTokensCount = totalTokensObj.input + totalTokensObj.cacheRead + totalTokensObj.output;
+
+      const sessionAlerts = buildSessionAlerts(
+        tree.node,
+        {
+          id: item.convId,
+          totalTokens: totalTokensCount,
+          cacheHitPct: totalTokensObj.cacheHitPct,
+          handoffCount: tree.parsed.handoffs.length,
+          lastActivityAt: tree.node.lastActivityAt,
+        },
+        tree.allTimelines,
+        settings,
+      );
+      const criticalAlertCount = sessionAlerts.filter((a) => a.severity === 'critical').length;
 
       const summary: SessionSummary = {
         id: item.convId,
@@ -1022,7 +1039,9 @@ export class AntigravityParser {
         toolCallCount: counts.totalTools,
         errorCount: counts.totalErrors,
         handoffCount: tree.parsed.handoffs.length,
-        totalTokens: totalTokensObj.input + totalTokensObj.cacheRead + totalTokensObj.output,
+        alertCount: sessionAlerts.length,
+        criticalAlertCount,
+        totalTokens: totalTokensCount,
         cacheHitPct: totalTokensObj.cacheHitPct,
         currentFocus: tree.parsed.currentFocus,
         currentTool: tree.node.currentTool,
@@ -1050,6 +1069,8 @@ export class AntigravityParser {
     const activeConversationCount = allSummaries.filter((s) => s.activeAgentsCount > 0).length;
     const totalActiveAgents = allSummaries.reduce((acc, s) => acc + s.activeAgentsCount, 0);
     const totalErrors = allSummaries.reduce((acc, s) => acc + s.errorCount, 0);
+    const totalAlerts = allSummaries.reduce((acc, s) => acc + s.alertCount, 0);
+    const criticalAlerts = allSummaries.reduce((acc, s) => acc + s.criticalAlertCount, 0);
 
     return {
       generatedAt: new Date().toISOString(),
@@ -1059,6 +1080,8 @@ export class AntigravityParser {
       activeConversationCount,
       totalActiveAgents,
       totalErrors,
+      totalAlerts,
+      criticalAlerts,
       sessions: allSummaries.slice(0, limit),
       recentHookEvents: this.liveStore.getRecentHookEvents(40),
     };
@@ -1097,6 +1120,32 @@ export class AntigravityParser {
       (a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp) || b.stepIndex - a.stepIndex,
     );
 
+    const settings = this.liveStore.getSettings();
+    const totalTokensCount =
+      combinedTotal.input + combinedTotal.cacheRead + combinedTotal.output;
+    const alerts = buildSessionAlerts(
+      tree.node,
+      {
+        id: conversationId,
+        totalTokens: totalTokensCount,
+        cacheHitPct: combinedTotal.cacheHitPct,
+        handoffCount: tree.parsed.handoffs.length,
+        lastActivityAt: tree.node.lastActivityAt,
+      },
+      tree.allTimelines,
+      settings,
+    );
+    const criticalAlertCount = alerts.filter((a) => a.severity === 'critical').length;
+    const durationMap = this.liveStore.getToolDurationStats(conversationId);
+    const toolStats = buildToolStats(tree.allTimelines, durationMap);
+    const swimlanes = buildSwimlanes(
+      tree.node,
+      tree.allTimelines,
+      tree.parsed.handoffs,
+      backgroundTasks,
+      tree.parsed.isOrchestrated,
+    );
+
     const summary: SessionSummary = {
       id: conversationId,
       title: tree.parsed.title,
@@ -1113,7 +1162,9 @@ export class AntigravityParser {
       toolCallCount: counts.totalTools,
       errorCount: counts.totalErrors,
       handoffCount: tree.parsed.handoffs.length,
-      totalTokens: combinedTotal.input + combinedTotal.cacheRead + combinedTotal.output,
+      alertCount: alerts.length,
+      criticalAlertCount,
+      totalTokens: totalTokensCount,
       cacheHitPct: combinedTotal.cacheHitPct,
       currentFocus: tree.parsed.currentFocus,
       currentTool: tree.node.currentTool,
@@ -1132,6 +1183,9 @@ export class AntigravityParser {
       backgroundTasks,
       recentTimeline: sortedTimeline.slice(0, 80),
       totalTimelineSteps: sortedTimeline.length,
+      alerts,
+      toolStats,
+      swimlanes,
       hooksActive: hooksStatus.active,
     };
   }

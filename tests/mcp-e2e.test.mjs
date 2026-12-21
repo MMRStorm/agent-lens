@@ -207,6 +207,7 @@ describe('Agent Lens MCP Server & Parser E2E', () => {
       'app_get_agent_trace',
       'app_get_settings',
       'app_save_settings',
+      'app_export_session',
     ]) {
       const tool = byName.get(appToolName);
       assert.ok(tool, `${appToolName} must exist`);
@@ -251,6 +252,9 @@ describe('Agent Lens MCP Server & Parser E2E', () => {
     assert.equal(det.messages[0].senderLabel, 'UI Verifier');
     assert.equal(det.backgroundTasks.length, 1);
     assert.equal(det.swarmPlan?.goal?.title, 'Ship Agent Lens');
+    assert.ok(Array.isArray(det.alerts));
+    assert.ok(Array.isArray(det.toolStats) && det.toolStats.length > 0);
+    assert.ok(det.swimlanes && Array.isArray(det.swimlanes.lanes) && det.swimlanes.lanes.length >= 2);
 
     // Secret redaction check
     const fakeKey = ['sk', '1234567890abcdefghijklmnop'].join('-');
@@ -269,11 +273,51 @@ describe('Agent Lens MCP Server & Parser E2E', () => {
 
     const saveRes = await client.callTool({
       name: 'app_save_settings',
-      arguments: { pollIntervalMs: 3000, locale: 'fr', showThinking: false },
+      arguments: {
+        pollIntervalMs: 3000,
+        locale: 'fr',
+        showThinking: false,
+        tokenBudget: 250000,
+        errorLoopThreshold: 3,
+        stuckToolSeconds: 120,
+      },
     });
     assert.ok(!saveRes.isError);
     assert.equal(saveRes.structuredContent.pollIntervalMs, 3000);
     assert.equal(saveRes.structuredContent.locale, 'fr');
     assert.equal(saveRes.structuredContent.showThinking, false);
+    assert.equal(saveRes.structuredContent.tokenBudget, 250000);
+    assert.equal(saveRes.structuredContent.errorLoopThreshold, 3);
+    assert.equal(saveRes.structuredContent.stuckToolSeconds, 120);
+  });
+
+  it('exports secret-redacted Markdown and JSON reports to disk via app_export_session', async () => {
+    const fakeKey = ['sk', '1234567890abcdefghijklmnop'].join('-');
+
+    const mdRes = await client.callTool({
+      name: 'app_export_session',
+      arguments: { conversationId: fixture.rootId, format: 'markdown', saveToDisk: true },
+    });
+    assert.ok(!mdRes.isError);
+    const md = mdRes.structuredContent;
+    assert.equal(md.format, 'markdown');
+    assert.ok(md.content.includes('# Agent Lens Report'));
+    assert.ok(md.content.includes('## Plan ↔ Execute Handoffs'));
+    assert.ok(!md.content.includes(fakeKey));
+    assert.ok(md.savedPath && fs.existsSync(md.savedPath));
+    assert.ok(md.fileUri && md.fileUri.startsWith('file://'));
+
+    const jsonRes = await client.callTool({
+      name: 'app_export_session',
+      arguments: { conversationId: fixture.rootId, format: 'json', saveToDisk: true },
+    });
+    assert.ok(!jsonRes.isError);
+    const j = jsonRes.structuredContent;
+    assert.equal(j.format, 'json');
+    const parsed = JSON.parse(j.content);
+    assert.equal(parsed.summary.id, fixture.rootId);
+    assert.ok(parsed.swimlanes?.lanes?.length >= 2);
+    assert.ok(!j.content.includes(fakeKey));
+    assert.ok(j.savedPath && fs.existsSync(j.savedPath));
   });
 });

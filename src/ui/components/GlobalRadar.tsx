@@ -73,6 +73,11 @@ export const GlobalRadar: React.FC<GlobalRadarProps> = ({
                 </span>
                 {s.isOrchestrated && <span className="pill pill-plan">Plan↔Exec</span>}
                 {s.subagentCount > 0 && <span className="pill pill-sub">{s.subagentCount} sub</span>}
+                {s.alertCount > 0 && (
+                  <span className={`pill ${s.criticalAlertCount > 0 ? 'pill-err' : 'pill-warn'}`}>
+                    {t.alertsLabel(s.alertCount)}
+                  </span>
+                )}
                 <span className="muted" style={{ marginLeft: 'auto', fontSize: 10.5 }}>
                   {formatRelativeTime(s.lastActivityAt, lang)}
                 </span>

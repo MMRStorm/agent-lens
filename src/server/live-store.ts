@@ -112,6 +112,30 @@ export class LiveStore {
     };
   }
 
+  getExportsDir(): string {
+    return path.join(this.dataDir, 'exports');
+  }
+
+  getToolDurationStats(
+    conversationId?: string,
+  ): Map<string, { totalMs: number; count: number; maxMs: number }> {
+    const stats = new Map<string, { totalMs: number; count: number; maxMs: number }>();
+    const events = this.getRecentHookEvents(300);
+    for (const ev of events) {
+      if (ev.event !== 'PostToolUse' || !ev.toolName || typeof ev.durationMs !== 'number') {
+        continue;
+      }
+      if (conversationId && ev.conversationId !== conversationId) continue;
+      if (!Number.isFinite(ev.durationMs) || ev.durationMs < 0) continue;
+      const cur = stats.get(ev.toolName) ?? { totalMs: 0, count: 0, maxMs: 0 };
+      cur.totalMs += ev.durationMs;
+      cur.count += 1;
+      cur.maxMs = Math.max(cur.maxMs, ev.durationMs);
+      stats.set(ev.toolName, cur);
+    }
+    return stats;
+  }
+
   getSettings(): UiSettings {
     if (!fs.existsSync(this.settingsFile)) {
       return { ...DEFAULT_UI_SETTINGS };
@@ -136,6 +160,23 @@ export class LiveStore {
           raw.locale === 'fr' || raw.locale === 'en' || raw.locale === 'auto'
             ? raw.locale
             : DEFAULT_UI_SETTINGS.locale,
+        tokenBudget:
+          typeof raw.tokenBudget === 'number' &&
+          (raw.tokenBudget === 0 || (raw.tokenBudget >= 50_000 && raw.tokenBudget <= 50_000_000))
+            ? raw.tokenBudget
+            : DEFAULT_UI_SETTINGS.tokenBudget,
+        errorLoopThreshold:
+          typeof raw.errorLoopThreshold === 'number' &&
+          raw.errorLoopThreshold >= 2 &&
+          raw.errorLoopThreshold <= 20
+            ? Math.round(raw.errorLoopThreshold)
+            : DEFAULT_UI_SETTINGS.errorLoopThreshold,
+        stuckToolSeconds:
+          typeof raw.stuckToolSeconds === 'number' &&
+          raw.stuckToolSeconds >= 15 &&
+          raw.stuckToolSeconds <= 3600
+            ? Math.round(raw.stuckToolSeconds)
+            : DEFAULT_UI_SETTINGS.stuckToolSeconds,
       };
     } catch {
       return { ...DEFAULT_UI_SETTINGS };
@@ -161,6 +202,23 @@ export class LiveStore {
         patch.locale === 'fr' || patch.locale === 'en' || patch.locale === 'auto'
           ? patch.locale
           : current.locale,
+      tokenBudget:
+        typeof patch.tokenBudget === 'number' &&
+        (patch.tokenBudget === 0 || (patch.tokenBudget >= 50_000 && patch.tokenBudget <= 50_000_000))
+          ? patch.tokenBudget
+          : current.tokenBudget,
+      errorLoopThreshold:
+        typeof patch.errorLoopThreshold === 'number' &&
+        patch.errorLoopThreshold >= 2 &&
+        patch.errorLoopThreshold <= 20
+          ? Math.round(patch.errorLoopThreshold)
+          : current.errorLoopThreshold,
+      stuckToolSeconds:
+        typeof patch.stuckToolSeconds === 'number' &&
+        patch.stuckToolSeconds >= 15 &&
+        patch.stuckToolSeconds <= 3600
+          ? Math.round(patch.stuckToolSeconds)
+          : current.stuckToolSeconds,
     };
     writeAtomicJson(this.settingsFile, next);
     return next;

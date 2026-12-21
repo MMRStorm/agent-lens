@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { TimelineStep } from '../../shared/types';
 import { formatRelativeTime, formatTokens, type Lang, type Strings } from '../i18n';
 
@@ -35,6 +35,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
   onToggleThinking,
   onLoadMore,
 }) => {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const filters: Array<{ id: TraceFilter; label: string }> = [
     { id: 'all', label: t.filterAll },
     { id: 'orchestrator', label: t.filterOrch },
@@ -93,9 +94,18 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
               .filter(Boolean)
               .join(' ');
             const tok = (step.inputTokens ?? 0) + (step.cacheReadTokens ?? 0) + (step.outputTokens ?? 0);
+            const isExpanded = expandedId === step.id;
+            const hasExtra =
+              Boolean(step.thinkingPreview) ||
+              step.toolCalls.length > 0 ||
+              Boolean(step.contentPreview);
 
             return (
-              <article key={step.id} className={cls}>
+              <article
+                key={step.id}
+                className={`${cls} ${hasExtra ? 'is-expandable' : ''} ${isExpanded ? 'is-expanded' : ''}`}
+                onClick={() => hasExtra && setExpandedId(isExpanded ? null : step.id)}
+              >
                 <div className="step-head">
                   <span className="step-idx">#{step.stepIndex}</span>
                   <span className={`pill ${step.isSubagent ? 'pill-sub' : step.phase === 'planning' || step.phase === 'reviewing' ? 'pill-plan' : step.phase === 'executing' ? 'pill-exec' : ''}`}>
@@ -109,7 +119,7 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
 
                 {step.contentPreview && <div className="step-content">{step.contentPreview}</div>}
 
-                {showThinking && step.thinkingPreview && (
+                {(showThinking || isExpanded) && step.thinkingPreview && (
                   <div className="step-thinking">💭 {step.thinkingPreview}</div>
                 )}
 
@@ -118,11 +128,24 @@ export const TimelineView: React.FC<TimelineViewProps> = ({
                     {step.toolCalls.map((tc, i) => (
                       <div key={`${tc.name}-${i}`} className="tool-chip">
                         <span className="tool-chip-name">{tc.name}</span>
-                        <span className="tool-chip-arg" title={tc.argsSummary}>
+                        <span
+                          className={isExpanded ? 'tool-chip-arg-full' : 'tool-chip-arg'}
+                          title={tc.argsSummary}
+                        >
                           {tc.argsSummary}
                         </span>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {isExpanded && (
+                  <div className="step-meta-footer muted mono">
+                    <span>{step.type}</span>
+                    {step.source && <span>· {step.source}</span>}
+                    {step.inputTokens !== undefined && <span>· in {step.inputTokens}</span>}
+                    {step.cacheReadTokens !== undefined && <span>· cache {step.cacheReadTokens}</span>}
+                    {step.outputTokens !== undefined && <span>· out {step.outputTokens}</span>}
                   </div>
                 )}
               </article>

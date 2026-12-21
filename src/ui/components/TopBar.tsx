@@ -1,19 +1,23 @@
 import React from 'react';
-import type { DashboardSnapshot, LocalePreference } from '../../shared/types';
+import type { DashboardSnapshot } from '../../shared/types';
 import type { Lang, Strings } from '../i18n';
 
 interface TopBarProps {
   t: Strings;
   lang: Lang;
-  localePref: LocalePreference;
   dashboard: DashboardSnapshot | null;
   selectedId: string | null;
   pollIntervalMs: number;
   isRefreshing: boolean;
+  hasSelectedSession: boolean;
+  showSettings: boolean;
+  autoFollowActive: boolean;
   onSelectSession: (id: string) => void;
   onChangePollInterval: (ms: number) => void;
   onRefresh: () => void;
   onToggleLang: () => void;
+  onOpenExport: () => void;
+  onToggleSettings: () => void;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
@@ -23,13 +27,20 @@ export const TopBar: React.FC<TopBarProps> = ({
   selectedId,
   pollIntervalMs,
   isRefreshing,
+  hasSelectedSession,
+  showSettings,
+  autoFollowActive,
   onSelectSession,
   onChangePollInterval,
   onRefresh,
   onToggleLang,
+  onOpenExport,
+  onToggleSettings,
 }) => {
   const activeAgents = dashboard?.totalActiveAgents ?? 0;
   const hooksActive = dashboard?.hooksActive ?? false;
+  const totalAlerts = dashboard?.totalAlerts ?? 0;
+  const criticalAlerts = dashboard?.criticalAlerts ?? 0;
 
   return (
     <header className="topbar">
@@ -54,6 +65,16 @@ export const TopBar: React.FC<TopBarProps> = ({
           <span className={`pill ${activeAgents > 0 ? 'pill-exec' : ''}`}>
             {t.activeCount(activeAgents)}
           </span>
+          {totalAlerts > 0 && (
+            <span className={`pill ${criticalAlerts > 0 ? 'pill-err' : 'pill-warn'}`}>
+              {t.alertsLabel(totalAlerts)}
+            </span>
+          )}
+          {autoFollowActive && activeAgents > 0 && (
+            <span className="pill" title={t.autoFollowOn}>
+              ◎ {t.autoFollowOn}
+            </span>
+          )}
         </div>
       </div>
 
@@ -96,6 +117,27 @@ export const TopBar: React.FC<TopBarProps> = ({
           aria-label={t.refresh}
         >
           {isRefreshing ? '…' : '↻'}
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-icon"
+          onClick={onOpenExport}
+          disabled={!hasSelectedSession}
+          title={t.exportTitle}
+          aria-label={t.exportTitle}
+        >
+          ⤓
+        </button>
+
+        <button
+          type="button"
+          className={`btn btn-icon ${showSettings ? 'btn-active' : ''}`}
+          onClick={onToggleSettings}
+          title={t.settingsTitle}
+          aria-label={t.settingsTitle}
+        >
+          ⚙
         </button>
 
         <button

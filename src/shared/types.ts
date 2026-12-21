@@ -187,6 +187,101 @@ export interface TimelineStep {
   isError: boolean;
 }
 
+export type AlertSeverity = 'critical' | 'warning' | 'info';
+
+export type AlertKind =
+  | 'error_loop'
+  | 'token_budget'
+  | 'stuck_tool'
+  | 'low_cache_hit'
+  | 'handoff_churn';
+
+export interface SessionAlert {
+  id: string;
+  severity: AlertSeverity;
+  kind: AlertKind;
+  title: string;
+  detail: string;
+  agentId?: string;
+  agentLabel?: string;
+  toolName?: string;
+  count?: number;
+  timestamp: string;
+}
+
+export interface ToolStat {
+  name: string;
+  count: number;
+  errorCount: number;
+  avgDurationMs?: number;
+  maxDurationMs?: number;
+}
+
+export type SwimlaneSpanKind =
+  | 'planning'
+  | 'executing'
+  | 'reviewing'
+  | 'subagent'
+  | 'task'
+  | 'error'
+  | 'inflight';
+
+export interface SwimlaneSpan {
+  id: string;
+  startMs: number;
+  endMs: number;
+  durationMs: number;
+  kind: SwimlaneSpanKind;
+  label: string;
+  stepIndex?: number;
+  toolCount: number;
+  isError: boolean;
+}
+
+export interface SwimlaneLane {
+  id: string;
+  label: string;
+  sublabel?: string;
+  kind: 'planner' | 'executor' | 'orchestrator' | 'subagent' | 'task';
+  depth: number;
+  status: AgentStatus;
+  spans: SwimlaneSpan[];
+}
+
+export interface SwimlaneHandoffMarker {
+  id: string;
+  timestampMs: number;
+  label: string;
+  fromPhase: OrchestratorPhase;
+  toPhase: OrchestratorPhase;
+  stepIndex: number;
+}
+
+export interface SwimlaneData {
+  sessionStartMs: number;
+  sessionEndMs: number;
+  totalDurationMs: number;
+  peakConcurrency: number;
+  plannerActiveMs: number;
+  executorActiveMs: number;
+  subagentActiveMs: number;
+  lanes: SwimlaneLane[];
+  handoffMarkers: SwimlaneHandoffMarker[];
+}
+
+export type ExportFormat = 'markdown' | 'json';
+
+export interface ExportResult {
+  conversationId: string;
+  format: ExportFormat;
+  fileName: string;
+  content: string;
+  truncated: boolean;
+  byteSize: number;
+  savedPath?: string;
+  fileUri?: string;
+}
+
 export interface SessionSummary {
   id: string;
   title: string;
@@ -203,6 +298,8 @@ export interface SessionSummary {
   toolCallCount: number;
   errorCount: number;
   handoffCount: number;
+  alertCount: number;
+  criticalAlertCount: number;
   totalTokens: number;
   cacheHitPct: number;
   currentFocus?: string;
@@ -222,6 +319,9 @@ export interface SessionDetail {
   backgroundTasks: BackgroundTaskInfo[];
   recentTimeline: TimelineStep[];
   totalTimelineSteps: number;
+  alerts: SessionAlert[];
+  toolStats: ToolStat[];
+  swimlanes: SwimlaneData;
   hooksActive: boolean;
 }
 
@@ -241,6 +341,8 @@ export interface DashboardSnapshot {
   activeConversationCount: number;
   totalActiveAgents: number;
   totalErrors: number;
+  totalAlerts: number;
+  criticalAlerts: number;
   sessions: SessionSummary[];
   recentHookEvents: LiveHookEvent[];
 }
@@ -252,6 +354,9 @@ export interface UiSettings {
   autoFollowActive: boolean;
   showThinking: boolean;
   locale: LocalePreference;
+  tokenBudget: number;
+  errorLoopThreshold: number;
+  stuckToolSeconds: number;
 }
 
 export const DEFAULT_UI_SETTINGS: UiSettings = {
@@ -259,6 +364,9 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   autoFollowActive: true,
   showThinking: true,
   locale: 'auto',
+  tokenBudget: 500_000,
+  errorLoopThreshold: 2,
+  stuckToolSeconds: 90,
 };
 
 export interface MonitorPayload {

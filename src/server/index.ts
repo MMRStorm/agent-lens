@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { getPluginDataDir } from './data-paths.js';
 import { LiveStore } from './live-store.js';
 import { AntigravityParser } from './transcript-parser.js';
+import { exportSessionReport } from './exporter.js';
 import type { MonitorPayload, SessionDetail } from '../shared/types.js';
 
 const APP_URI = 'ui://agent-lens/app.html';
@@ -53,8 +54,15 @@ function formatStatusMarkdown(
     `- Models: Planner=${s.plannerModel?.label ?? '—'}, Executor=${s.executorModel?.label ?? '—'}, Active=${s.activeModel?.label ?? '—'}`,
     `- Agents: ${s.activeAgentsCount} active, ${s.subagentCount} subagent(s), ${s.backgroundTaskCount} task log(s)`,
     `- Telemetry: ${s.stepCount} steps, ${s.toolCallCount} tool calls, ${s.errorCount} error(s), ${s.handoffCount} handoff(s), ${s.cacheHitPct}% cache hit`,
+    `- Alerts: ${s.alertCount} active (${s.criticalAlertCount} critical)`,
     `- Live Hooks: ${hooksActive ? 'active' : 'transcript polling'}`,
   ];
+  if (detail.alerts.length > 0) {
+    lines.push('- Active alerts:');
+    for (const a of detail.alerts.slice(0, 5)) {
+      lines.push(`  - [${a.severity.toUpperCase()}] **${a.title}** — ${a.detail}`);
+    }
+  }
   if (s.currentFocus) lines.push(`- Focus: ${s.currentFocus}`);
   if (s.currentTool) {
     lines.push(`- In-flight tool: \`${s.currentTool.name}\` ${s.currentTool.argsSummary}`);
@@ -76,7 +84,7 @@ const parser = new AntigravityParser(liveStore);
 
 const server = new McpServer({
   name: 'agent-lens',
-  version: '1.0.0',
+  version: '1.1.0',
 });
 
 registerAppResource(
@@ -325,6 +333,9 @@ registerAppTool(
       autoFollowActive: z.boolean().optional(),
       showThinking: z.boolean().optional(),
       locale: z.enum(['auto', 'fr', 'en']).optional(),
+      tokenBudget: z.number().int().min(0).max(50_000_000).optional(),
+      errorLoopThreshold: z.number().int().min(2).max(20).optional(),
+      stuckToolSeconds: z.number().int().min(15).max(3600).optional(),
     },
     _meta: {
       ui: {
@@ -333,16 +344,71 @@ registerAppTool(
       },
     },
   },
-  async ({ pollIntervalMs, autoFollowActive, showThinking, locale }) => {
+  async ({
+    pollIntervalMs,
+    autoFollowActive,
+    showThinking,
+    locale,
+    tokenBudget,
+    errorLoopThreshold,
+    stuckToolSeconds,
+  }) => {
     const settings = liveStore.saveSettings({
       pollIntervalMs,
       autoFollowActive,
       showThinking,
       locale,
+      tokenBudget,
+      errorLoopThreshold,
+      stuckToolSeconds,
     });
     return {
       content: [{ type: 'text', text: 'Settings saved' }],
       structuredContent: settings as unknown as Record<string, unknown>,
+    };
+  },
+);
+
+registerAppTool(
+  server,
+  'app_export_session',
+  {
+    title: 'Export Session Report',
+    description: 'App-only tool exporting a secret-redacted Markdown or JSON report for a session, optionally saved to PLUGIN_DATA/exports.',
+    inputSchema: {
+      conversationId: z.string(),
+      format: z.enum(['markdown', 'json']),
+      saveToDisk: z.boolean().optional(),
+    },
+    _meta: {
+      ui: {
+        resourceUri: APP_URI,
+        visibility: ['app'],
+      },
+    },
+  },
+  async ({ conversationId, format, saveToDisk }) => {
+    const detail = parser.getSessionDetail(conversationId);
+    if (!detail) {
+      return {
+        isError: true,
+        content: [{ type: 'text', text: `Session not found: ${conversationId}` }],
+      };
+    }
+    const result = exportSessionReport(detail, format, {
+      saveToDisk,
+      exportsDir: liveStore.getExportsDir(),
+    });
+    return {
+      content: [
+        {
+          type: 'text',
+          text: result.savedPath
+            ? `Exported ${result.fileName} to ${result.savedPath}`
+            : `Generated ${result.fileName} (${result.byteSize} bytes)`,
+        },
+      ],
+      structuredContent: result as unknown as Record<string, unknown>,
     };
   },
 );

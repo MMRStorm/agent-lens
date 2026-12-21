@@ -21,9 +21,20 @@ See exactly what every **agent**, **subagent**, **swarm worker**, **background t
   - Recursive tree: `Root Orchestrator → Subagents → Nested Subagents`
   - Live status (`thinking`, `running_tool`, `waiting`, `idle`, `error`, `cancelled`), model badges, step/tool/error counts
   - Live checklist progress (`update_steps`), Swarm plan (`swarm/plan.json`), and background task logs with tail previews
+- **Parallel Swimlanes / Gantt & Tool Hotspots**
+  - Concurrent horizontal lanes for **Planner**, **Executor**, every **Subagent**, and **Background Tasks**
+  - Vertical dashed **Plan ↔ Execute** handoff markers, zoom (`1x` / `2x` / `4x`), peak concurrency & active-time KPIs
+  - Clickable span inspector with 1-click jump to the filtered Timeline
+  - **Tool Hotspots** ranking tools by call count, error count, and live average hook latency
+- **Smart Alerts, Error-Loop Guard & Token Budgets**
+  - Detects consecutive tool error loops, error bursts, token budget thresholds (80% warning / 100% critical), stuck in-flight tools, handoff churn, and low cache hit ratios
+  - Configurable thresholds & `auto-follow` persisted in `PLUGIN_DATA/ui-settings.json` via the `⚙` settings panel
+- **1-Click Export (Markdown & JSON)**
+  - Secret-redacted **Markdown** (Obsidian/GitHub-ready with YAML frontmatter) and **JSON** trace previews
+  - **Copy**, **Save to disk** (`PLUGIN_DATA/exports/`), **Open in Side Pane**, and **Attach to Chat** context pill
 - **Unified Multi-Agent Timeline**
   - Chronological activity feed across all agents with instant filters (`All`, `Orchestrator`, `Subagents`, `Tools`, `Errors`, `Thinking`)
-  - Searchable, paginated, toggleable thinking previews, and sanitized tool summaries
+  - Expandable step details (full tool args + token breakdown), searchable, paginated, toggleable thinking previews
 - **Messages & Global Radar**
   - Inter-agent message stream (`sender → recipient`) + full handoff history
   - Cross-conversation radar (active sessions first) + live hook event ticker

@@ -73,6 +73,42 @@ export interface Strings {
   toolsShort: string;
   errorsShort: string;
   recentBadge: string;
+  tabSwimlanes: string;
+  swimlanesTitle: string;
+  wallDuration: string;
+  peakConcurrency: string;
+  plannerTime: string;
+  executorTime: string;
+  subagentTime: string;
+  zoomLabel: string;
+  viewInTimeline: string;
+  noSwimlanes: string;
+  toolHotspotsTitle: string;
+  noToolStats: string;
+  avgDurShort: string;
+  alertsLabel: (n: number) => string;
+  inspectAlert: string;
+  dismissAlert: string;
+  settingsTitle: string;
+  tokenBudgetLabel: string;
+  budgetOff: string;
+  errorLoopLabel: string;
+  stuckToolLabel: string;
+  exportBtn: string;
+  exportTitle: string;
+  exportSave: string;
+  exportSaved: string;
+  exportOpenPane: string;
+  exportCopy: string;
+  exportCopied: string;
+  exportAttach: string;
+  exportAttached: string;
+  exportClose: string;
+  exportGenerating: string;
+  exportTruncated: string;
+  autoFollowOn: string;
+  expandDetails: string;
+  collapseDetails: string;
 }
 
 const FR: Strings = {
@@ -148,6 +184,42 @@ const FR: Strings = {
   toolsShort: 'outils',
   errorsShort: 'err.',
   recentBadge: 'ACTIF',
+  tabSwimlanes: 'Gantt',
+  swimlanesTitle: 'Swimlanes parallèles',
+  wallDuration: 'Durée totale',
+  peakConcurrency: 'Pic parallèle',
+  plannerTime: 'Planner',
+  executorTime: 'Executor',
+  subagentTime: 'Sous-agents',
+  zoomLabel: 'Zoom',
+  viewInTimeline: 'Voir dans Timeline',
+  noSwimlanes: 'Pas assez d’événements horodatés pour tracer les pistes.',
+  toolHotspotsTitle: 'Outils les plus sollicités',
+  noToolStats: 'Aucun appel d’outil enregistré.',
+  avgDurShort: 'moy.',
+  alertsLabel: (n) => (n === 1 ? '1 alerte' : `${n} alertes`),
+  inspectAlert: 'Inspecter',
+  dismissAlert: 'Ignorer',
+  settingsTitle: 'Alertes & préférences',
+  tokenBudgetLabel: 'Budget tokens',
+  budgetOff: 'Désactivé',
+  errorLoopLabel: 'Seuil boucle d’erreur',
+  stuckToolLabel: 'Outil bloqué après',
+  exportBtn: 'Export',
+  exportTitle: 'Exporter la session',
+  exportSave: 'Enregistrer',
+  exportSaved: 'Fichier enregistré',
+  exportOpenPane: 'Ouvrir dans le panneau',
+  exportCopy: 'Copier',
+  exportCopied: 'Copié !',
+  exportAttach: 'Joindre au chat',
+  exportAttached: 'Joint au contexte !',
+  exportClose: 'Fermer',
+  exportGenerating: 'Génération du rapport…',
+  exportTruncated: 'Aperçu tronqué — enregistrez le fichier pour le rapport complet.',
+  autoFollowOn: 'Suivi auto',
+  expandDetails: 'Détails',
+  collapseDetails: 'Réduire',
 };
 
 const EN: Strings = {
@@ -223,6 +295,42 @@ const EN: Strings = {
   toolsShort: 'tools',
   errorsShort: 'err',
   recentBadge: 'LIVE',
+  tabSwimlanes: 'Gantt',
+  swimlanesTitle: 'Parallel swimlanes',
+  wallDuration: 'Wall time',
+  peakConcurrency: 'Peak parallel',
+  plannerTime: 'Planner',
+  executorTime: 'Executor',
+  subagentTime: 'Subagents',
+  zoomLabel: 'Zoom',
+  viewInTimeline: 'View in Timeline',
+  noSwimlanes: 'Not enough timestamped events to plot lanes yet.',
+  toolHotspotsTitle: 'Tool hotspots',
+  noToolStats: 'No tool calls recorded yet.',
+  avgDurShort: 'avg',
+  alertsLabel: (n) => (n === 1 ? '1 alert' : `${n} alerts`),
+  inspectAlert: 'Inspect',
+  dismissAlert: 'Dismiss',
+  settingsTitle: 'Alerts & preferences',
+  tokenBudgetLabel: 'Token budget',
+  budgetOff: 'Off',
+  errorLoopLabel: 'Error-loop threshold',
+  stuckToolLabel: 'Stuck tool after',
+  exportBtn: 'Export',
+  exportTitle: 'Export session',
+  exportSave: 'Save file',
+  exportSaved: 'File saved',
+  exportOpenPane: 'Open in side pane',
+  exportCopy: 'Copy',
+  exportCopied: 'Copied!',
+  exportAttach: 'Attach to chat',
+  exportAttached: 'Attached!',
+  exportClose: 'Close',
+  exportGenerating: 'Generating report…',
+  exportTruncated: 'Preview truncated — save file for the full report.',
+  autoFollowOn: 'Auto-follow',
+  expandDetails: 'Details',
+  collapseDetails: 'Collapse',
 };
 
 export function getStrings(lang: Lang): Strings {
