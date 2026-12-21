@@ -1,6 +1,6 @@
 {
   "name": "agent-lens",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Real-time observability dashboard & MCP App plugin for Antigravity agents, subagents, swarms, and Plan/Execute orchestrator.",
   "type": "module",
   "license": "MIT",

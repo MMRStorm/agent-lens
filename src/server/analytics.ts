@@ -358,7 +358,7 @@ export function buildSessionAlerts(
   rootAgent: AgentNode,
   summary: Pick<
     SessionSummary,
-    'id' | 'totalTokens' | 'cacheHitPct' | 'handoffCount' | 'lastActivityAt'
+    'id' | 'totalTokens' | 'billableTokens' | 'cacheHitPct' | 'handoffCount' | 'lastActivityAt'
   >,
   timeline: TimelineStep[],
   settings: UiSettings,
@@ -367,10 +367,11 @@ export function buildSessionAlerts(
   const alerts: SessionAlert[] = [];
   const threshold = Math.max(2, settings.errorLoopThreshold || 2);
 
-  // 1. Token budget guard
-  if (settings.tokenBudget > 0 && summary.totalTokens >= settings.tokenBudget * 0.8) {
-    const pct = Math.round((summary.totalTokens / settings.tokenBudget) * 100);
-    const isCritical = summary.totalTokens >= settings.tokenBudget;
+  // 1. Token budget guard (evaluated on non-cached billable tokens: input + output)
+  const billable = summary.billableTokens;
+  if (settings.tokenBudget > 0 && billable >= settings.tokenBudget * 0.8) {
+    const pct = Math.round((billable / settings.tokenBudget) * 100);
+    const isCritical = billable >= settings.tokenBudget;
     alerts.push({
       id: `budget-${summary.id.slice(0, 8)}`,
       severity: isCritical ? 'critical' : 'warning',
@@ -378,8 +379,8 @@ export function buildSessionAlerts(
       title: isCritical
         ? `Token budget exceeded (${pct}%)`
         : `Token budget nearing limit (${pct}%)`,
-      detail: `${Math.round(summary.totalTokens / 1000)}k / ${Math.round(settings.tokenBudget / 1000)}k tokens used.`,
-      count: summary.totalTokens,
+      detail: `${Math.round(billable / 1000)}k / ${Math.round(settings.tokenBudget / 1000)}k non-cached tokens (excl. cache).`,
+      count: billable,
       timestamp: summary.lastActivityAt,
     });
   }

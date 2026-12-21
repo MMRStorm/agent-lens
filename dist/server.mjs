@@ -29159,7 +29159,7 @@ var DEFAULT_UI_SETTINGS = {
   autoFollowActive: true,
   showThinking: true,
   locale: "auto",
-  tokenBudget: 5e5,
+  tokenBudget: 0,
   errorLoopThreshold: 2,
   stuckToolSeconds: 90
 };
@@ -29593,16 +29593,17 @@ function walkAgents(node, out = []) {
 function buildSessionAlerts(rootAgent, summary, timeline, settings, nowMs = Date.now()) {
   const alerts = [];
   const threshold = Math.max(2, settings.errorLoopThreshold || 2);
-  if (settings.tokenBudget > 0 && summary.totalTokens >= settings.tokenBudget * 0.8) {
-    const pct = Math.round(summary.totalTokens / settings.tokenBudget * 100);
-    const isCritical = summary.totalTokens >= settings.tokenBudget;
+  const billable = summary.billableTokens;
+  if (settings.tokenBudget > 0 && billable >= settings.tokenBudget * 0.8) {
+    const pct = Math.round(billable / settings.tokenBudget * 100);
+    const isCritical = billable >= settings.tokenBudget;
     alerts.push({
       id: `budget-${summary.id.slice(0, 8)}`,
       severity: isCritical ? "critical" : "warning",
       kind: "token_budget",
       title: isCritical ? `Token budget exceeded (${pct}%)` : `Token budget nearing limit (${pct}%)`,
-      detail: `${Math.round(summary.totalTokens / 1e3)}k / ${Math.round(settings.tokenBudget / 1e3)}k tokens used.`,
-      count: summary.totalTokens,
+      detail: `${Math.round(billable / 1e3)}k / ${Math.round(settings.tokenBudget / 1e3)}k non-cached tokens (excl. cache).`,
+      count: billable,
       timestamp: summary.lastActivityAt
     });
   }
@@ -30455,11 +30456,13 @@ var AntigravityParser = class {
       const counts = this.countTree(tree.node);
       const totalTokensObj = addTokens(tree.parsed.tokens, counts.subagentTokens);
       const totalTokensCount = totalTokensObj.input + totalTokensObj.cacheRead + totalTokensObj.output;
+      const billableTokensCount = totalTokensObj.input + totalTokensObj.output;
       const sessionAlerts = buildSessionAlerts(
         tree.node,
         {
           id: item.convId,
           totalTokens: totalTokensCount,
+          billableTokens: billableTokensCount,
           cacheHitPct: totalTokensObj.cacheHitPct,
           handoffCount: tree.parsed.handoffs.length,
           lastActivityAt: tree.node.lastActivityAt
@@ -30487,6 +30490,7 @@ var AntigravityParser = class {
         alertCount: sessionAlerts.length,
         criticalAlertCount,
         totalTokens: totalTokensCount,
+        billableTokens: billableTokensCount,
         cacheHitPct: totalTokensObj.cacheHitPct,
         currentFocus: tree.parsed.currentFocus,
         currentTool: tree.node.currentTool,
@@ -30554,11 +30558,13 @@ var AntigravityParser = class {
     );
     const settings = this.liveStore.getSettings();
     const totalTokensCount = combinedTotal.input + combinedTotal.cacheRead + combinedTotal.output;
+    const billableTokensCount = combinedTotal.input + combinedTotal.output;
     const alerts = buildSessionAlerts(
       tree.node,
       {
         id: conversationId,
         totalTokens: totalTokensCount,
+        billableTokens: billableTokensCount,
         cacheHitPct: combinedTotal.cacheHitPct,
         handoffCount: tree.parsed.handoffs.length,
         lastActivityAt: tree.node.lastActivityAt
@@ -30595,6 +30601,7 @@ var AntigravityParser = class {
       alertCount: alerts.length,
       criticalAlertCount,
       totalTokens: totalTokensCount,
+      billableTokens: billableTokensCount,
       cacheHitPct: combinedTotal.cacheHitPct,
       currentFocus: tree.parsed.currentFocus,
       currentTool: tree.node.currentTool,
@@ -30911,7 +30918,7 @@ var liveStore = new LiveStore(dataDir);
 var parser = new AntigravityParser(liveStore);
 var server = new McpServer({
   name: "agent-lens",
-  version: "1.1.0"
+  version: "1.1.1"
 });
 N3(
   server,

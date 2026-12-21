@@ -143,7 +143,7 @@ export const App: React.FC = () => {
 
   // Initialize MCP App connection once
   useEffect(() => {
-    const app = new McpApp({ name: 'Agent Lens', version: '1.1.0' }, {});
+    const app = new McpApp({ name: 'Agent Lens', version: '1.1.1' }, {});
     appRef.current = app;
 
     // Register handlers BEFORE connect() so no notification is missed

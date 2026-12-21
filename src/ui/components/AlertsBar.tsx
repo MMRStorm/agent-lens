@@ -85,6 +85,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
             onChange={(e) => onChange({ tokenBudget: Number(e.target.value) })}
           >
             <option value="0">{t.budgetOff}</option>
+            <option value="100000">100k</option>
             <option value="250000">250k</option>
             <option value="500000">500k</option>
             <option value="1000000">1M</option>

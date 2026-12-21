@@ -119,7 +119,8 @@ describe('analytics (alerts, swimlanes, tool hotspots)', async () => {
       root,
       {
         id: 'root-1',
-        totalTokens: 105_000,
+        totalTokens: 500_000,
+        billableTokens: 105_000,
         cacheHitPct: 20,
         handoffCount: 6,
         lastActivityAt: '2026-12-21T01:02:00Z',
@@ -136,6 +137,40 @@ describe('analytics (alerts, swimlanes, tool hotspots)', async () => {
     assert.ok(kinds.has('handoff_churn'), 'must detect handoff churn');
     assert.ok(kinds.has('low_cache_hit'), 'must detect low cache hit');
     assert.equal(alerts[0].severity, 'critical', 'critical alerts must be sorted first');
+
+    // High cached tokens with low billable tokens must NOT trigger budget alert
+    const cachedOnly = buildSessionAlerts(
+      root,
+      {
+        id: 'root-1',
+        totalTokens: 7_000_000,
+        billableTokens: 40_000,
+        cacheHitPct: 95,
+        handoffCount: 1,
+        lastActivityAt: '2026-12-21T01:02:00Z',
+      },
+      [],
+      baseSettings,
+      now,
+    );
+    assert.ok(!cachedOnly.some((a) => a.kind === 'token_budget'));
+
+    // Budget = 0 (default off) must never trigger token_budget
+    const disabledBudget = buildSessionAlerts(
+      root,
+      {
+        id: 'root-1',
+        totalTokens: 7_000_000,
+        billableTokens: 2_000_000,
+        cacheHitPct: 70,
+        handoffCount: 1,
+        lastActivityAt: '2026-12-21T01:02:00Z',
+      },
+      [],
+      { ...baseSettings, tokenBudget: 0 },
+      now,
+    );
+    assert.ok(!disabledBudget.some((a) => a.kind === 'token_budget'));
   });
 
   it('builds parallel swimlanes with handoff markers and peak concurrency', () => {

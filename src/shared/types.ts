@@ -301,6 +301,7 @@ export interface SessionSummary {
   alertCount: number;
   criticalAlertCount: number;
   totalTokens: number;
+  billableTokens: number;
   cacheHitPct: number;
   currentFocus?: string;
   currentTool?: InFlightTool;
@@ -364,7 +365,7 @@ export const DEFAULT_UI_SETTINGS: UiSettings = {
   autoFollowActive: true,
   showThinking: true,
   locale: 'auto',
-  tokenBudget: 500_000,
+  tokenBudget: 0,
   errorLoopThreshold: 2,
   stuckToolSeconds: 90,
 };

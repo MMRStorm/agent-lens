@@ -1,7 +1,7 @@
 {
   "name": "agent-lens",
   "displayName": "Agent Lens",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Real-time observability dashboard for Antigravity agents, subagents, swarms, background tasks, and the Plan/Execute orchestrator.",
   "logo": "assets/logo.svg",
   "author": {

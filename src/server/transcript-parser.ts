@@ -1008,12 +1008,14 @@ export class AntigravityParser {
       const counts = this.countTree(tree.node);
       const totalTokensObj = addTokens(tree.parsed.tokens, counts.subagentTokens);
       const totalTokensCount = totalTokensObj.input + totalTokensObj.cacheRead + totalTokensObj.output;
+      const billableTokensCount = totalTokensObj.input + totalTokensObj.output;
 
       const sessionAlerts = buildSessionAlerts(
         tree.node,
         {
           id: item.convId,
           totalTokens: totalTokensCount,
+          billableTokens: billableTokensCount,
           cacheHitPct: totalTokensObj.cacheHitPct,
           handoffCount: tree.parsed.handoffs.length,
           lastActivityAt: tree.node.lastActivityAt,
@@ -1042,6 +1044,7 @@ export class AntigravityParser {
         alertCount: sessionAlerts.length,
         criticalAlertCount,
         totalTokens: totalTokensCount,
+        billableTokens: billableTokensCount,
         cacheHitPct: totalTokensObj.cacheHitPct,
         currentFocus: tree.parsed.currentFocus,
         currentTool: tree.node.currentTool,
@@ -1123,11 +1126,13 @@ export class AntigravityParser {
     const settings = this.liveStore.getSettings();
     const totalTokensCount =
       combinedTotal.input + combinedTotal.cacheRead + combinedTotal.output;
+    const billableTokensCount = combinedTotal.input + combinedTotal.output;
     const alerts = buildSessionAlerts(
       tree.node,
       {
         id: conversationId,
         totalTokens: totalTokensCount,
+        billableTokens: billableTokensCount,
         cacheHitPct: combinedTotal.cacheHitPct,
         handoffCount: tree.parsed.handoffs.length,
         lastActivityAt: tree.node.lastActivityAt,
@@ -1165,6 +1170,7 @@ export class AntigravityParser {
       alertCount: alerts.length,
       criticalAlertCount,
       totalTokens: totalTokensCount,
+      billableTokens: billableTokensCount,
       cacheHitPct: combinedTotal.cacheHitPct,
       currentFocus: tree.parsed.currentFocus,
       currentTool: tree.node.currentTool,

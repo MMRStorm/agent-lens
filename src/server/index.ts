@@ -84,7 +84,7 @@ const parser = new AntigravityParser(liveStore);
 
 const server = new McpServer({
   name: 'agent-lens',
-  version: '1.1.0',
+  version: '1.1.1',
 });
 
 registerAppResource(
