@@ -1,0 +1,21 @@
+{
+  "name": "agent-lens",
+  "displayName": "Agent Lens",
+  "version": "1.0.0",
+  "description": "Real-time observability dashboard for Antigravity agents, subagents, swarms, background tasks, and the Plan/Execute orchestrator.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "MMRStorm",
+    "url": "https://github.com/MMRStorm"
+  },
+  "homepage": "https://github.com/MMRStorm/agent-lens",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MMRStorm/agent-lens"
+  },
+  "suggestedPrompts": [
+    "Open Agent Lens so I can monitor all active agents and the orchestrator",
+    "Summarize what the orchestrator and every subagent are currently doing",
+    "Show the latest Plan/Execute handoffs and token breakdown for this session"
+  ]
+}

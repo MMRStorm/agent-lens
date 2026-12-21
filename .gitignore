@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+tmp/
+.tmp/
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Local telemetry & runtime data (never commit)
+plugin_data/
+live/
+telemetry.jsonl
+ui-settings.json
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# Note: dist/ is intentionally tracked so `git clone` into
+# ~/.gemini/config/plugins/agent-lens works with zero build step.

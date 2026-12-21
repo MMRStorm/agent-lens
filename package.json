@@ -1,0 +1,40 @@
+{
+  "name": "agent-lens",
+  "version": "1.0.0",
+  "description": "Real-time observability dashboard & MCP App plugin for Antigravity agents, subagents, swarms, and Plan/Execute orchestrator.",
+  "type": "module",
+  "license": "MIT",
+  "author": "MMRStorm",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MMRStorm/agent-lens"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build:ui": "vite build",
+    "build:server": "node scripts/build.mjs --server-only",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "sync:plugin": "node scripts/sync-plugin.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.4.0",
+    "esbuild": "^0.25.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.3.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}
